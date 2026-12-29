@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 type Message struct {
 	ID        string    `json:"id"`
 	ChannelID string    `json:"channel_id"`
+	RootID    string    `json:"root_id,omitempty"` // first post of the thread, REST only
 	Channel   string    `json:"channel_name,omitempty"`
 	User      string    `json:"user"`
 	UserID    string    `json:"user_id,omitempty"`
@@ -52,6 +54,22 @@ func ReadMessages(c *client.Client, channelID string, opts ReadOptions) ([]Messa
 		return nil, err
 	}
 
+	return toMessages(c, pl), nil
+}
+
+// ReadThread reads the whole thread that holds the given post, oldest first.
+func ReadThread(c *client.Client, postID string) ([]Message, error) {
+	pl, err := c.GetThread(postID)
+	if err != nil {
+		return nil, err
+	}
+	messages := toMessages(c, pl)
+	sort.SliceStable(messages, func(i, j int) bool { return messages[i].Time.Before(messages[j].Time) })
+	return messages, nil
+}
+
+// toMessages converts an API post list, newest first, to messages, oldest first.
+func toMessages(c *client.Client, pl *client.PostList) []Message {
 	userCache := map[string]string{}
 	resolveUser := func(userID string) string {
 		if name, ok := userCache[userID]; ok {
@@ -66,23 +84,24 @@ func ReadMessages(c *client.Client, channelID string, opts ReadOptions) ([]Messa
 		return u.Username
 	}
 
-	// Reverse order: oldest first, skip system messages
+	// Reverse order: oldest first, skip system messages and the deleted ones that a "since" query returns
 	var messages []Message
 	for i := len(pl.Order) - 1; i >= 0; i-- {
 		post := pl.Posts[pl.Order[i]]
-		if post.IsSystem() {
+		if post.IsSystem() || post.DeleteAt > 0 {
 			continue
 		}
 		messages = append(messages, Message{
 			ID:        post.ID,
 			ChannelID: post.ChannelID,
+			RootID:    post.RootID,
 			User:      resolveUser(post.UserID),
 			UserID:    post.UserID,
 			Text:      post.Message,
 			Time:      time.UnixMilli(post.CreateAt),
 		})
 	}
-	return messages, nil
+	return messages
 }
 
 // ReadMessagesByName resolves a channel name then reads messages.

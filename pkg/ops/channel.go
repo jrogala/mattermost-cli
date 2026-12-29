@@ -16,6 +16,7 @@ type Channel struct {
 	Unread      int64  `json:"unread,omitempty"`
 	Mentions    int    `json:"mentions,omitempty"`
 	Muted       bool   `json:"muted,omitempty"`
+	LastPostAt  int64  `json:"last_post_at,omitempty"` // Unix ms, set by ListChannels
 }
 
 // ListOptions configures channel listing.
@@ -23,6 +24,7 @@ type ListOptions struct {
 	TeamID       string
 	Type         string // "public", "private", "dm", "group", or ""
 	IncludeMuted bool
+	ActiveSince  string // only channels with a post since then, same format as ReadOptions.Since
 }
 
 // ListChannels returns channels the user belongs to, filtered by options.
@@ -63,6 +65,20 @@ func ListChannels(c *client.Client, opts ListOptions) ([]Channel, error) {
 		channels = filtered
 	}
 
+	if opts.ActiveSince != "" {
+		sinceMs, err := ParseSince(opts.ActiveSince)
+		if err != nil {
+			return nil, fmt.Errorf("invalid active-since value %q: %w", opts.ActiveSince, err)
+		}
+		var filtered []client.Channel
+		for _, ch := range channels {
+			if ch.LastPostAt >= sinceMs {
+				filtered = append(filtered, ch)
+			}
+		}
+		channels = filtered
+	}
+
 	if opts.Type != "" {
 		typeCode := channelTypeCode(opts.Type)
 		var filtered []client.Channel
@@ -82,6 +98,7 @@ func ListChannels(c *client.Client, opts ListOptions) ([]Channel, error) {
 			DisplayName: ResolveChannelName(c, ch, me.ID),
 			Type:        channelTypeName(ch.Type),
 			Muted:       mutedSet[ch.ID],
+			LastPostAt:  ch.LastPostAt,
 		})
 	}
 	return entries, nil

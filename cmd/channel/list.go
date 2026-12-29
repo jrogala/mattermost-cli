@@ -14,12 +14,14 @@ var (
 	listTeam         string
 	listType         string
 	listIncludeMuted bool
+	listActiveSince  string
 )
 
 func init() {
 	listCmd.Flags().StringVarP(&listTeam, "team", "t", "", "team ID (required if multiple teams)")
 	listCmd.Flags().StringVar(&listType, "type", "", "filter by type: public, private, dm, group")
 	listCmd.Flags().BoolVar(&listIncludeMuted, "include-muted", false, "include muted channels")
+	listCmd.Flags().StringVar(&listActiveSince, "active-since", "", "only channels with a post since (e.g. 1h, 2d, 2026-03-20)")
 	Cmd.AddCommand(listCmd)
 }
 
@@ -33,6 +35,7 @@ var listCmd = &cobra.Command{
 			TeamID:       listTeam,
 			Type:         listType,
 			IncludeMuted: listIncludeMuted,
+			ActiveSince:  listActiveSince,
 		})
 		if err != nil {
 			return err

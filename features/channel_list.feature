@@ -30,3 +30,10 @@ Feature: Channel listing
     Given I have a DM channel with user "alice"
     When I list my channels filtered by type "dm"
     Then the result should include a DM with "alice"
+
+  Scenario: List only the channels with a recent post
+    Given a channel "Active" exists with 1 messages
+    When I list my channels active since "1h"
+    Then the result should include channel "Active"
+    When I list my channels active since "2999-01-01"
+    Then the result should not include channel "Active"

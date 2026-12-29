@@ -35,8 +35,9 @@ mattermost login
 | `unread` | Show unread messages |
 | `mentions` | Show recent mentions |
 | `channel find` | Find a channel by name |
-| `channel list` | List joined channels |
+| `channel list` | List joined channels (`--active-since 12h`: only those with a recent post) |
 | `channel read` | Read messages from a channel |
+| `channel thread` | Read the whole thread that holds a message |
 | `channel send` | Send a message to a channel |
 
 ## Examples

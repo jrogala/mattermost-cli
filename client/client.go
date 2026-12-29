@@ -118,10 +118,12 @@ type Post struct {
 	ID        string `json:"id"`
 	ChannelID string `json:"channel_id"`
 	UserID    string `json:"user_id"`
+	RootID    string `json:"root_id"` // first post of the thread, empty outside a thread
 	Message   string `json:"message"`
 	Type      string `json:"type"` // empty for user posts, "system_*" for system messages
 	CreateAt  int64  `json:"create_at"`
 	UpdateAt  int64  `json:"update_at"`
+	DeleteAt  int64  `json:"delete_at"`
 }
 
 // IsSystem returns true if this is a system-generated post (join, leave, etc).
@@ -184,6 +186,16 @@ func (c *Client) GetChannelPosts(channelID string, params map[string]string) (*P
 		path += "?" + v.Encode()
 	}
 	data, err := c.do("GET", path, nil)
+	if err != nil {
+		return nil, err
+	}
+	var pl PostList
+	return &pl, json.Unmarshal(data, &pl)
+}
+
+// GetThread returns every post of the thread that holds the given post.
+func (c *Client) GetThread(postID string) (*PostList, error) {
+	data, err := c.do("GET", fmt.Sprintf("/posts/%s/thread", url.PathEscape(postID)), nil)
 	if err != nil {
 		return nil, err
 	}

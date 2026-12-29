@@ -42,3 +42,21 @@ Feature: Channel reading
     Given a channel "EmptyCh" exists with no messages
     When I read messages from channel "EmptyCh"
     Then I should receive 0 messages
+
+  Scenario: Messages deleted since then are not returned
+    Given a channel "DelCh" exists with messages:
+      | user  | message |
+      | alice | Kept    |
+    And "bob" posted then deleted "Oops" in channel "DelCh"
+    When I read messages from channel "DelCh" since "1h"
+    Then I should receive 1 messages
+    And the messages should not contain "Oops"
+
+  Scenario: Read the whole thread of a reply
+    Given a channel "ThreadCh" exists with messages:
+      | user  | message   |
+      | alice | Elsewhere |
+    And a thread of 70 replies by "bob" to "Root" in channel "ThreadCh"
+    When I read the thread of the last reply
+    Then I should receive 71 messages
+    And the first message is "Root" and the others are its replies

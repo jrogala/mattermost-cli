@@ -43,19 +43,23 @@ var readCmd = &cobra.Command{
 			return err
 		}
 
-		cmdutil.Render(cmd, messages, func() {
-			if len(messages) == 0 {
-				fmt.Println("No messages.")
-				return
-			}
-			w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-			for _, m := range messages {
-				ts := m.Time.Format("Jan 02 15:04")
-				msg := cmdutil.TruncateMsg(m.Text, readTrunc)
-				_, _ = fmt.Fprintf(w, "%s\t%s\t%s\n", ts, m.User, msg)
-			}
-			_ = w.Flush()
-		})
+		renderMessages(cmd, messages, readTrunc)
 		return nil
 	},
+}
+
+func renderMessages(cmd *cobra.Command, messages []ops.Message, truncate int) {
+	cmdutil.Render(cmd, messages, func() {
+		if len(messages) == 0 {
+			fmt.Println("No messages.")
+			return
+		}
+		w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		for _, m := range messages {
+			ts := m.Time.Format("Jan 02 15:04")
+			msg := cmdutil.TruncateMsg(m.Text, truncate)
+			_, _ = fmt.Fprintf(w, "%s\t%s\t%s\n", ts, m.User, msg)
+		}
+		_ = w.Flush()
+	})
 }
